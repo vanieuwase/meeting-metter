@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meeting Meter</title>
+<meta name="claude:search" content="A meeting cost calculator that runs like a taxi meter. Enter the number of people and average salary, start it, and watch the money add up live.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Doto:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5c518;--ink:#17150f;--box:#1d1b16;--led:#ff5a36;--field:#fff8dc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#24200f;--ink:#f8e7a0;--box:#0d0c09;--field:#35301a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#24200f;--ink:#f8e7a0;--box:#0d0c09;--field:#35301a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:32rem;margin:auto;padding:1.5rem}
+h1{font-size:2.4rem;font-weight:800;line-height:1;margin:.5rem 0 1.25rem}
+.meter{background:var(--box);border-radius:1.5rem 1.5rem .4rem .4rem;padding:2rem 1rem;text-align:center;color:var(--led)}
+#cost{font:800 clamp(2.4rem,13vw,4.5rem) Doto,monospace;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin:1.25rem 0}
+input{width:100%;font:inherit;font-size:1.3rem;padding:.6rem;background:var(--field);color:var(--ink);border:2px solid var(--ink);border-radius:.4rem}
+button{font:800 1.05rem 'Bricolage Grotesque',system-ui,sans-serif;padding:.8rem 1.1rem;border:2px solid var(--ink);border-radius:.4rem;background:none;color:var(--ink);cursor:pointer}
+#go{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap}
+:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+#tweet{user-select:all}
+</style>
+</head>
+<body>
+<main>
+<h1>This meeting is costing you</h1>
+<div class="meter"><div id="cost">$0.00</div><div id="time">0:00</div></div>
+<div class="fields">
+<label>People<input id="people" type="number" min="1" value="6"></label>
+<label>Average yearly salary ($)<input id="salary" type="number" min="0" step="1000" value="80000"></label>
+</div>
+<div class="row"><button id="go">Start meeting</button><button id="reset">Reset</button><button id="copy">Copy tweet</button></div>
+<p id="tweet"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let total=0,secs=0,last=0,on=false;
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function draw(){$('cost').textContent=money(total);$('time').textContent=clock(secs)}
+function tick(){
+ if(!on)return;
+ const now=Date.now(),d=(now-last)/1000;last=now;secs+=d;
+ total+=d*Math.max(0,$('people').value)*Math.max(0,$('salary').value)/(2080*3600);
+ draw();
+}
+setInterval(tick,100);
+$('go').onclick=()=>{tick();on=!on;last=Date.now();$('go').textContent=on?'Pause meeting':'Resume meeting'};
+$('reset').onclick=()=>{on=false;total=secs=0;$('go').textContent='Start meeting';$('tweet').textContent='';draw()};
+$('copy').onclick=async()=>{
+ const t='That meeting just cost '+money(total)+' ('+clock(secs)+', '+$('people').value+' people). It could have been an email.';
+ $('tweet').textContent=t;
+ try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Select the text below'}
+ setTimeout(()=>$('copy').textContent='Copy tweet',2000);
+};
+</script>
+</body>
+</html>
